@@ -705,6 +705,10 @@ export default function App() {
   const [clients, setClients] = useState<Client[]>(INITIAL_CLIENTS);
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
   const [invoices, setInvoices] = useState<Invoice[]>(INITIAL_INVOICES);
+  const [asyncError, setAsyncError] = useState<Error | null>(null);
+
+  // Trigger ErrorBoundary for async errors
+  if (asyncError) throw asyncError;
   const [profile, setProfile] = useState<UserProfile>(INITIAL_PROFILE);
   const [isInitialAuthCheckDone, setIsInitialAuthCheckDone] = useState(false);
 
@@ -764,30 +768,63 @@ export default function App() {
     if (!user || !auth.currentUser) return;
 
     const uid = auth.currentUser.uid;
+    console.log("Setting up Firestore listeners for UID:", uid);
 
     const projectsQuery = query(collection(db, 'projects'), where('userId', '==', uid));
     const projectsUnsubscribe = onSnapshot(projectsQuery, (snapshot) => {
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
       setProjects(data);
-    }, (error) => handleFirestoreError(error, OperationType.LIST, 'projects'));
+    }, (error) => {
+      const errInfo = {
+        error: error.message,
+        operationType: OperationType.LIST,
+        path: 'projects',
+        authInfo: { userId: auth.currentUser?.uid }
+      };
+      setAsyncError(new Error(JSON.stringify(errInfo)));
+    });
 
     const clientsQuery = query(collection(db, 'clients'), where('userId', '==', uid));
     const clientsUnsubscribe = onSnapshot(clientsQuery, (snapshot) => {
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Client));
       setClients(data);
-    }, (error) => handleFirestoreError(error, OperationType.LIST, 'clients'));
+    }, (error) => {
+      const errInfo = {
+        error: error.message,
+        operationType: OperationType.LIST,
+        path: 'clients',
+        authInfo: { userId: auth.currentUser?.uid }
+      };
+      setAsyncError(new Error(JSON.stringify(errInfo)));
+    });
 
     const tasksQuery = query(collection(db, 'tasks'), where('userId', '==', uid));
     const tasksUnsubscribe = onSnapshot(tasksQuery, (snapshot) => {
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task));
       setTasks(data);
-    }, (error) => handleFirestoreError(error, OperationType.LIST, 'tasks'));
+    }, (error) => {
+      const errInfo = {
+        error: error.message,
+        operationType: OperationType.LIST,
+        path: 'tasks',
+        authInfo: { userId: auth.currentUser?.uid }
+      };
+      setAsyncError(new Error(JSON.stringify(errInfo)));
+    });
 
     const invoicesQuery = query(collection(db, 'invoices'), where('userId', '==', uid));
     const invoicesUnsubscribe = onSnapshot(invoicesQuery, (snapshot) => {
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Invoice));
       setInvoices(data);
-    }, (error) => handleFirestoreError(error, OperationType.LIST, 'invoices'));
+    }, (error) => {
+      const errInfo = {
+        error: error.message,
+        operationType: OperationType.LIST,
+        path: 'invoices',
+        authInfo: { userId: auth.currentUser?.uid }
+      };
+      setAsyncError(new Error(JSON.stringify(errInfo)));
+    });
 
     return () => {
       projectsUnsubscribe();
@@ -811,6 +848,7 @@ export default function App() {
   // Modal States
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalType, setModalType] = useState<'project' | 'client' | 'task' | 'invoice' | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Stats
   const stats = useMemo(() => ({
@@ -1373,10 +1411,11 @@ export default function App() {
           >
             <form className="space-y-4" onSubmit={async (e) => { 
               e.preventDefault(); 
-              if (!auth.currentUser) return;
+              if (!auth.currentUser || isSubmitting) return;
               const formData = new FormData(e.currentTarget);
               const uid = auth.currentUser.uid;
               
+              setIsSubmitting(true);
               try {
                 if (modalType === 'project') {
                   await addDoc(collection(db, 'projects'), {
@@ -1414,6 +1453,8 @@ export default function App() {
                 setIsModalOpen(false);
               } catch (err) {
                 handleFirestoreError(err, OperationType.CREATE, modalType + 's');
+              } finally {
+                setIsSubmitting(false);
               }
             }}>
               {modalType === 'project' && (
@@ -1465,8 +1506,10 @@ export default function App() {
                 </>
               )}
               <div className="pt-4 flex gap-3">
-                <Button type="button" variant="secondary" className="flex-1" onClick={() => setIsModalOpen(false)}>Cancel</Button>
-                <Button type="submit" className="flex-1">Create</Button>
+                <Button type="button" variant="secondary" className="flex-1" onClick={() => setIsModalOpen(false)} disabled={isSubmitting}>Cancel</Button>
+                <Button type="submit" className="flex-1" disabled={isSubmitting}>
+                  {isSubmitting ? 'Creating...' : 'Create'}
+                </Button>
               </div>
             </form>
           </Modal>

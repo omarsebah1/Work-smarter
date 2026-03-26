@@ -2,71 +2,65 @@
   "entities": {
     "Project": {
       "title": "Project",
-      "description": "A freelance project",
+      "description": "A project managed by the user",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "status": { "type": "string", "enum": ["Active", "Completed"] },
-        "deadline": { "type": "string" },
-        "clientId": { "type": "string" },
-        "userId": { "type": "string", "description": "The UID of the user who owns this project" },
+        "userId": { "type": "string", "description": "The UID of the owner" },
+        "name": { "type": "string", "description": "The name of the project" },
+        "status": { "type": "string", "enum": ["Active", "Completed", "On Hold"] },
+        "deadline": { "type": "string", "format": "date" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["name", "status", "deadline", "userId"]
+      "required": ["userId", "name", "status"]
     },
     "Client": {
       "title": "Client",
-      "description": "A freelance client",
+      "description": "A client of the user",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
+        "userId": { "type": "string", "description": "The UID of the owner" },
+        "name": { "type": "string", "description": "The name of the client" },
         "email": { "type": "string", "format": "email" },
-        "userId": { "type": "string", "description": "The UID of the user who owns this client" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["name", "email", "userId"]
+      "required": ["userId", "name", "email"]
     },
     "Task": {
       "title": "Task",
-      "description": "A project task",
+      "description": "A task within a project",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "title": { "type": "string" },
-        "status": { "type": "string", "enum": ["To Do", "Done"] },
-        "dueDate": { "type": "string" },
-        "projectId": { "type": "string" },
-        "userId": { "type": "string", "description": "The UID of the user who owns this task" },
+        "userId": { "type": "string", "description": "The UID of the owner" },
+        "title": { "type": "string", "description": "The title of the task" },
+        "status": { "type": "string", "enum": ["To Do", "In Progress", "Done"] },
+        "dueDate": { "type": "string", "format": "date" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["title", "status", "dueDate", "userId"]
+      "required": ["userId", "title", "status"]
     },
     "Invoice": {
       "title": "Invoice",
-      "description": "A project invoice",
+      "description": "An invoice for a client",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "title": { "type": "string" },
-        "amount": { "type": "number" },
-        "status": { "type": "string", "enum": ["Paid", "Unpaid"] },
-        "date": { "type": "string" },
-        "userId": { "type": "string", "description": "The UID of the user who owns this invoice" },
+        "userId": { "type": "string", "description": "The UID of the owner" },
+        "title": { "type": "string", "description": "The title of the invoice" },
+        "amount": { "type": "number", "description": "The amount of the invoice" },
+        "status": { "type": "string", "enum": ["Paid", "Unpaid", "Overdue"] },
+        "date": { "type": "string", "format": "date" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["title", "amount", "status", "date", "userId"]
+      "required": ["userId", "title", "amount", "status"]
     },
-    "User": {
-      "title": "User",
-      "description": "A user profile",
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "The profile of a registered user",
       "type": "object",
       "properties": {
-        "uid": { "type": "string" },
-        "name": { "type": "string" },
+        "uid": { "type": "string", "description": "The UID of the user" },
+        "name": { "type": "string", "description": "The name of the user" },
         "email": { "type": "string", "format": "email" },
-        "avatar": { "type": "string" },
+        "avatar": { "type": "string", "description": "The avatar URL" },
         "role": { "type": "string", "enum": ["user", "admin"] },
         "createdAt": { "type": "string", "format": "date-time" }
       },
@@ -74,25 +68,10 @@
     }
   },
   "firestore": {
-    "/projects/{projectId}": {
-      "schema": "Project",
-      "description": "Collection of projects"
-    },
-    "/clients/{clientId}": {
-      "schema": "Client",
-      "description": "Collection of clients"
-    },
-    "/tasks/{taskId}": {
-      "schema": "Task",
-      "description": "Collection of tasks"
-    },
-    "/invoices/{invoiceId}": {
-      "schema": "Invoice",
-      "description": "Collection of invoices"
-    },
-    "/users/{uid}": {
-      "schema": "User",
-      "description": "Collection of user profiles"
-    }
+    "/users/{uid}": { "schema": "UserProfile", "description": "User profiles" },
+    "/projects/{id}": { "schema": "Project", "description": "User projects" },
+    "/clients/{id}": { "schema": "Client", "description": "User clients" },
+    "/tasks/{id}": { "schema": "Task", "description": "User tasks" },
+    "/invoices/{id}": { "schema": "Invoice", "description": "User invoices" }
   }
 }
