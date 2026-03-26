@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #020617;
+  --color-card: #0F172A;
+  --color-border: #1E293B;
+  --color-primary: #22D3EE;
+  --color-text-primary: #F8FAFC;
+  --color-text-secondary: #94A3B8;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-text-primary;
+  }
+}

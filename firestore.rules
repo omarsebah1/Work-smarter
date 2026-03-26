@@ -1,0 +1,15 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Matches any document in the 'users' collection or any of its sub-collections (projects, clients, tasks, invoices).
+    // The {userId} variable captures the document ID at the 'users' level.
+    // The {document=**} wildcard recursively matches all documents and sub-collections under that user.
+    match /users/{userId}/{document=**} {
+      // Allow read and write operations only if:
+      // 1. The request is made by an authenticated user (request.auth != null).
+      // 2. The authenticated user's UID matches the {userId} in the document path.
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}
