@@ -336,7 +336,7 @@ const LandingPage = ({ onLogin, onSignup }: { onLogin: () => void; onSignup: () 
 
     {/* Footer */}
     <footer className="py-10 border-t border-border text-center text-text-secondary text-sm z-10">
-      <p>© 2026 Work Smarter. All rights reserved.</p>
+      <p>© 2026 Omar Sebah. All rights reserved.</p>
     </footer>
   </div>
 );
