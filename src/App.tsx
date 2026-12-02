@@ -922,6 +922,8 @@ export default function App() {
 
   const deleteItem = async (type: string, id: string) => {
     if (!auth.currentUser) return;
+    const confirmed = window.confirm(`Delete this ${type}? This action cannot be undone.`);
+    if (!confirmed) return;
     const path = type === 'project' ? 'projects' : type === 'client' ? 'clients' : type === 'task' ? 'tasks' : 'invoices';
     try {
       await deleteDoc(doc(db, path, id));
@@ -939,6 +941,30 @@ export default function App() {
       });
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `tasks/${id}`);
+    }
+  };
+
+  const toggleProjectStatus = async (id: string) => {
+    const project = projects.find(item => item.id === id);
+    if (!project) return;
+    try {
+      await updateDoc(doc(db, 'projects', id), {
+        status: project.status === 'Active' ? 'Completed' : 'Active'
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `projects/${id}`);
+    }
+  };
+
+  const toggleInvoiceStatus = async (id: string) => {
+    const invoice = invoices.find(item => item.id === id);
+    if (!invoice) return;
+    try {
+      await updateDoc(doc(db, 'invoices', id), {
+        status: invoice.status === 'Paid' ? 'Unpaid' : 'Paid'
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `invoices/${id}`);
     }
   };
 
@@ -1071,6 +1097,13 @@ export default function App() {
                 <td className="px-6 py-4 text-text-secondary text-sm">{p.deadline}</td>
                 <td className="px-6 py-4 text-right">
                   <div className="flex justify-end gap-2">
+                    <button
+                      onClick={() => toggleProjectStatus(p.id)}
+                      aria-label={`${p.status === 'Active' ? 'Mark' : 'Reopen'} project ${p.name}`}
+                      className="px-3 py-2 rounded-lg text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                    >
+                      {p.status === 'Active' ? 'Complete' : 'Reopen'}
+                    </button>
                     <button 
                       onClick={() => deleteItem('project', p.id)}
                       className="p-2 hover:bg-red-500/10 rounded-lg text-text-secondary hover:text-red-500 transition-colors"
@@ -1187,9 +1220,18 @@ export default function App() {
                 </td>
                 <td className="px-6 py-4 text-text-secondary text-sm">{inv.date}</td>
                 <td className="px-6 py-4 text-right">
-                  <button onClick={() => deleteItem('invoice', inv.id)} aria-label={`Delete invoice ${inv.title}`} className="p-2 hover:bg-red-500/10 rounded-lg text-text-secondary hover:text-red-500">
-                    <Trash2 size={16} />
-                  </button>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      onClick={() => toggleInvoiceStatus(inv.id)}
+                      aria-label={`${inv.status === 'Paid' ? 'Mark unpaid' : 'Mark paid'} invoice ${inv.title}`}
+                      className="px-3 py-2 rounded-lg text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                    >
+                      {inv.status === 'Paid' ? 'Mark unpaid' : 'Mark paid'}
+                    </button>
+                    <button onClick={() => deleteItem('invoice', inv.id)} aria-label={`Delete invoice ${inv.title}`} className="p-2 hover:bg-red-500/10 rounded-lg text-text-secondary hover:text-red-500">
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -1401,7 +1443,7 @@ export default function App() {
             >
               <Menu size={24} />
             </button>
-            <div className="relative w-full max-w-md hidden md:block">
+            {activeTab !== 'dashboard' && activeTab !== 'settings' && <div className="relative w-full max-w-md hidden md:block">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary w-4 h-4" />
               <input 
                 type="search" 
@@ -1411,7 +1453,7 @@ export default function App() {
                 aria-label="Search the current section"
                 className="w-full bg-slate-800/50 border border-border rounded-xl pl-10 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
               />
-            </div>
+            </div>}
           </div>
 
           <div className="flex items-center gap-6">
