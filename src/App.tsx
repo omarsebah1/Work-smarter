@@ -1106,6 +1106,7 @@ export default function App() {
                     </button>
                     <button 
                       onClick={() => deleteItem('project', p.id)}
+                      aria-label={`Delete project ${p.name}`}
                       className="p-2 hover:bg-red-500/10 rounded-lg text-text-secondary hover:text-red-500 transition-colors"
                     >
                       <Trash2 size={16} />
@@ -1139,7 +1140,7 @@ export default function App() {
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-4 border-t border-border opacity-0 group-hover:opacity-100 transition-opacity">
-              <Button variant="danger" className="p-2 h-auto" onClick={() => deleteItem('client', c.id)}><Trash2 size={16} /></Button>
+              <Button variant="danger" className="p-2 h-auto" onClick={() => deleteItem('client', c.id)} aria-label={`Delete client ${c.name}`}><Trash2 size={16} /></Button>
             </div>
           </Card>
         ))}
@@ -1162,6 +1163,7 @@ export default function App() {
             <div className="flex items-center gap-4">
               <button 
                 onClick={() => toggleTask(t.id)}
+                aria-label={`${t.status === 'Done' ? 'Reopen' : 'Complete'} task ${t.title}`}
                 className={cn(
                   "w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all",
                   t.status === 'Done' ? "bg-primary border-primary text-background" : "border-border hover:border-primary"
@@ -1180,7 +1182,7 @@ export default function App() {
               </div>
             </div>
             <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button onClick={() => deleteItem('task', t.id)} className="p-2 hover:bg-red-500/10 rounded-lg text-red-500"><Trash2 size={16} /></button>
+              <button onClick={() => deleteItem('task', t.id)} aria-label={`Delete task ${t.title}`} className="p-2 hover:bg-red-500/10 rounded-lg text-red-500"><Trash2 size={16} /></button>
             </div>
           </div>
         ))}
@@ -1583,7 +1585,7 @@ export default function App() {
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-text-secondary">Amount ($)</label>
-                    <input name="amount" type="number" placeholder="1000" className="w-full bg-slate-800 border border-border rounded-lg px-4 py-2" required />
+                    <input name="amount" type="number" min="0" step="0.01" placeholder="1000" className="w-full bg-slate-800 border border-border rounded-lg px-4 py-2" required />
                   </div>
                 </>
               )}
