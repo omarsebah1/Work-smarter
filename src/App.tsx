@@ -8,9 +8,6 @@ import {
   Settings, 
   Plus, 
   Search, 
-  Bell, 
-  MoreVertical, 
-  Edit2, 
   Trash2, 
   CheckCircle2, 
   Clock, 
@@ -50,6 +47,7 @@ import {
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword, 
   signInWithPopup,
+  sendPasswordResetEmail,
   signOut, 
   updateProfile,
   User as FirebaseUser
@@ -300,7 +298,7 @@ const LandingPage = ({ onLogin, onSignup }: { onLogin: () => void; onSignup: () 
             Get Started Free <ArrowRight size={20} />
           </Button>
           <Button variant="secondary" onClick={onLogin} className="px-8 py-4 text-lg w-full sm:w-auto">
-            View Live Demo
+            Sign In
           </Button>
         </div>
       </motion.div>
@@ -347,6 +345,28 @@ const LoginPage = ({ onBack, onSuccess, onSignup }: { onBack: () => void; onSucc
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const handlePasswordReset = async () => {
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail) {
+      setError('Enter your email address first.');
+      setSuccessMessage(null);
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+    setSuccessMessage(null);
+    try {
+      await sendPasswordResetEmail(auth, normalizedEmail);
+      setSuccessMessage('Password reset instructions have been sent to your email.');
+    } catch (err: any) {
+      setError(err.message || 'Unable to send a password reset email.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -446,8 +466,13 @@ const LoginPage = ({ onBack, onSuccess, onSignup }: { onBack: () => void; onSucc
 
             <form onSubmit={handleLogin} className="space-y-5">
               {error && (
-                <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-red-500 text-sm">
+                <div role="alert" className="p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-red-500 text-sm">
                   {error}
+                </div>
+              )}
+              {successMessage && (
+                <div role="status" className="p-3 bg-green-500/10 border border-green-500/20 rounded-lg text-green-400 text-sm">
+                  {successMessage}
                 </div>
               )}
               <div className="space-y-2">
@@ -468,7 +493,7 @@ const LoginPage = ({ onBack, onSuccess, onSignup }: { onBack: () => void; onSucc
                   <label className="text-sm font-medium text-text-secondary flex items-center gap-2">
                     <Lock size={14} /> Password
                   </label>
-                  <button type="button" className="text-xs text-primary hover:underline">Forgot Password?</button>
+                  <button type="button" onClick={handlePasswordReset} disabled={isLoading} className="text-xs text-primary hover:underline disabled:opacity-50">Forgot Password?</button>
                 </div>
                 <div className="relative">
                   <input 
@@ -487,10 +512,6 @@ const LoginPage = ({ onBack, onSuccess, onSignup }: { onBack: () => void; onSucc
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <input type="checkbox" id="remember" className="w-4 h-4 rounded border-border bg-slate-800 text-primary focus:ring-primary/50" />
-                <label htmlFor="remember" className="text-sm text-text-secondary cursor-pointer">Remember me for 30 days</label>
               </div>
               <Button type="submit" className="w-full py-3 text-lg" disabled={isLoading}>
                 {isLoading ? "Signing in..." : "Sign In"}
@@ -678,7 +699,7 @@ const SignupPage = ({ onBack, onSuccess, onLogin }: { onBack: () => void; onSucc
                   )}
                 />
                 {errors.password && <p className="text-xs text-red-500">{errors.password}</p>}
-                <p className="text-[10px] text-text-secondary">Must be at least 8 characters with a mix of letters and numbers.</p>
+                <p className="text-[10px] text-text-secondary">Use at least 8 characters.</p>
               </div>
               <Button type="submit" className="w-full py-3 text-lg" disabled={isLoading}>
                 {isLoading ? "Creating Account..." : "Create Account"}
@@ -849,6 +870,9 @@ export default function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalType, setModalType] = useState<'project' | 'client' | 'task' | 'invoice' | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [profileSaveMessage, setProfileSaveMessage] = useState('');
 
   // Stats
   const stats = useMemo(() => ({
@@ -869,6 +893,31 @@ export default function App() {
   const handleAdd = (type: 'project' | 'client' | 'task' | 'invoice') => {
     setModalType(type);
     setIsModalOpen(true);
+  };
+
+  const saveProfile = async () => {
+    const currentUser = auth.currentUser;
+    const displayName = profile.name.trim();
+    if (!currentUser || !displayName) {
+      setProfileSaveMessage('A display name is required.');
+      return;
+    }
+
+    setIsSavingProfile(true);
+    setProfileSaveMessage('');
+    try {
+      await updateProfile(currentUser, { displayName });
+      await updateDoc(doc(db, 'users', currentUser.uid), { name: displayName });
+      const updatedProfile = { ...profile, name: displayName };
+      setProfile(updatedProfile);
+      setUser(updatedProfile);
+      setProfileSaveMessage('Profile updated successfully.');
+    } catch (err) {
+      console.error('Profile update error:', err);
+      setProfileSaveMessage('Unable to save your profile. Please try again.');
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
 
   const deleteItem = async (type: string, id: string) => {
@@ -1008,7 +1057,7 @@ export default function App() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {projects.map(p => (
+            {projects.filter(p => p.name.toLowerCase().includes(searchTerm.trim().toLowerCase())).map(p => (
               <tr key={p.id} className="hover:bg-slate-800/30 transition-colors">
                 <td className="px-6 py-4 font-medium">{p.name}</td>
                 <td className="px-6 py-4">
@@ -1022,9 +1071,6 @@ export default function App() {
                 <td className="px-6 py-4 text-text-secondary text-sm">{p.deadline}</td>
                 <td className="px-6 py-4 text-right">
                   <div className="flex justify-end gap-2">
-                    <button className="p-2 hover:bg-slate-700 rounded-lg text-text-secondary hover:text-text-primary transition-colors">
-                      <Edit2 size={16} />
-                    </button>
                     <button 
                       onClick={() => deleteItem('project', p.id)}
                       className="p-2 hover:bg-red-500/10 rounded-lg text-text-secondary hover:text-red-500 transition-colors"
@@ -1048,7 +1094,7 @@ export default function App() {
         <Button onClick={() => handleAdd('client')}><Plus size={18} /> New Client</Button>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {clients.map(c => (
+        {clients.filter(c => `${c.name} ${c.email}`.toLowerCase().includes(searchTerm.trim().toLowerCase())).map(c => (
           <Card key={c.id} className="group relative">
             <div className="flex items-center gap-4 mb-4">
               <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xl">
@@ -1060,7 +1106,6 @@ export default function App() {
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-4 border-t border-border opacity-0 group-hover:opacity-100 transition-opacity">
-              <Button variant="ghost" className="p-2 h-auto"><Edit2 size={16} /></Button>
               <Button variant="danger" className="p-2 h-auto" onClick={() => deleteItem('client', c.id)}><Trash2 size={16} /></Button>
             </div>
           </Card>
@@ -1076,7 +1121,7 @@ export default function App() {
         <Button onClick={() => handleAdd('task')}><Plus size={18} /> New Task</Button>
       </div>
       <Card className="space-y-2">
-        {tasks.map(t => (
+        {tasks.filter(t => t.title.toLowerCase().includes(searchTerm.trim().toLowerCase())).map(t => (
           <div 
             key={t.id} 
             className="flex items-center justify-between p-4 hover:bg-slate-800/50 rounded-xl transition-all group"
@@ -1102,7 +1147,6 @@ export default function App() {
               </div>
             </div>
             <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button className="p-2 hover:bg-slate-700 rounded-lg text-text-secondary"><Edit2 size={16} /></button>
               <button onClick={() => deleteItem('task', t.id)} className="p-2 hover:bg-red-500/10 rounded-lg text-red-500"><Trash2 size={16} /></button>
             </div>
           </div>
@@ -1129,7 +1173,7 @@ export default function App() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {invoices.map(inv => (
+            {invoices.filter(inv => inv.title.toLowerCase().includes(searchTerm.trim().toLowerCase())).map(inv => (
               <tr key={inv.id} className="hover:bg-slate-800/30 transition-colors">
                 <td className="px-6 py-4 font-medium">{inv.title}</td>
                 <td className="px-6 py-4 font-bold text-primary">${inv.amount.toLocaleString()}</td>
@@ -1143,7 +1187,9 @@ export default function App() {
                 </td>
                 <td className="px-6 py-4 text-text-secondary text-sm">{inv.date}</td>
                 <td className="px-6 py-4 text-right">
-                  <button className="p-2 hover:bg-slate-700 rounded-lg text-text-secondary"><MoreVertical size={16} /></button>
+                  <button onClick={() => deleteItem('invoice', inv.id)} aria-label={`Delete invoice ${inv.title}`} className="p-2 hover:bg-red-500/10 rounded-lg text-text-secondary hover:text-red-500">
+                    <Trash2 size={16} />
+                  </button>
                 </td>
               </tr>
             ))}
@@ -1159,7 +1205,10 @@ export default function App() {
       <Card className="space-y-6">
         <div className="flex items-center gap-6">
           <img src={profile.avatar} alt="Avatar" className="w-24 h-24 rounded-2xl object-cover border-2 border-primary/20" />
-          <Button variant="secondary">Change Photo</Button>
+          <div>
+            <p className="font-semibold">{profile.name}</p>
+            <p className="text-sm text-text-secondary">Your account profile</p>
+          </div>
         </div>
         <div className="grid grid-cols-1 gap-4">
           <div className="space-y-2">
@@ -1173,23 +1222,15 @@ export default function App() {
           </div>
           <div className="space-y-2">
             <label className="text-sm font-medium text-text-secondary">Email Address</label>
-            <input 
-              type="email" 
-              value={profile.email}
-              onChange={(e) => setProfile({...profile, email: e.target.value})}
-              className="w-full bg-slate-800 border border-border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/50"
-            />
+            <p className="w-full bg-slate-800/50 border border-border rounded-lg px-4 py-2 text-text-secondary">{profile.email}</p>
           </div>
         </div>
-        <div className="pt-4">
-          <Button className="w-full md:w-auto">Save Changes</Button>
+        <div className="pt-4 space-y-3">
+          <Button className="w-full md:w-auto" onClick={saveProfile} disabled={isSavingProfile}>
+            {isSavingProfile ? 'Saving...' : 'Save Changes'}
+          </Button>
+          {profileSaveMessage && <p role="status" className="text-sm text-text-secondary">{profileSaveMessage}</p>}
         </div>
-      </Card>
-
-      <Card className="border-red-500/20">
-        <h3 className="text-lg font-bold text-red-500 mb-4">Danger Zone</h3>
-        <p className="text-text-secondary text-sm mb-6">Permanently delete your account and all associated data.</p>
-        <Button variant="danger">Delete Account</Button>
       </Card>
     </div>
   );
@@ -1363,18 +1404,17 @@ export default function App() {
             <div className="relative w-full max-w-md hidden md:block">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary w-4 h-4" />
               <input 
-                type="text" 
-                placeholder="Search anything..." 
+                type="search" 
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search the current section..." 
+                aria-label="Search the current section"
                 className="w-full bg-slate-800/50 border border-border rounded-xl pl-10 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
               />
             </div>
           </div>
 
           <div className="flex items-center gap-6">
-            <button className="relative p-2 text-text-secondary hover:text-text-primary transition-colors">
-              <Bell size={20} />
-              <span className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full border-2 border-background"></span>
-            </button>
             <div className="flex items-center gap-3 pl-6 border-l border-border">
               <div className="text-right hidden sm:block">
                 <p className="text-sm font-bold">{profile.name}</p>
